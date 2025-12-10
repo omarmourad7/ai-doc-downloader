@@ -1,222 +1,273 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <title>AI PDF Downloader</title>
+  <meta charset="utf-8" />
+  <title>AI Doc Downloader</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
     body {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f5f5f7;
       margin: 0;
-      padding: 1.5rem;
-      max-width: 960px;
+      padding: 0;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 32px auto;
+      padding: 24px;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      margin: 0 0 8px 0;
+    }
+
+    p {
+      margin: 0 0 16px 0;
+      color: #555;
       line-height: 1.4;
     }
-    h1 {
-      font-size: 1.4rem;
-      margin-bottom: 0.5rem;
-    }
-    .card {
-      border: 1px solid #ddd;
-      border-radius: 8px;
-      padding: 1rem;
-      margin-bottom: 1rem;
-    }
+
     textarea {
       width: 100%;
       min-height: 260px;
-      font-family: Menlo, Monaco, Consolas, "Courier New", monospace;
-      font-size: 0.9rem;
-      padding: 0.5rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 13px;
+      line-height: 1.4;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #d0d0d7;
+      resize: vertical;
       box-sizing: border-box;
     }
-    label {
-      font-weight: 600;
-      display: block;
-      margin-bottom: 0.25rem;
-    }
-    input[type="number"],
-    input[type="text"] {
-      padding: 0.35rem 0.5rem;
-      font-size: 0.9rem;
-      border-radius: 4px;
-      border: 1px solid #ccc;
-      width: 80px;
-      box-sizing: border-box;
-    }
-    button {
-      padding: 0.5rem 1rem;
-      font-size: 0.95rem;
-      border-radius: 999px;
-      border: 1px solid #333;
-      cursor: pointer;
-      background: #111;
-      color: white;
-      margin-top: 0.5rem;
-    }
-    button:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-    .row {
+
+    .controls {
       display: flex;
       align-items: center;
-      gap: 0.75rem;
-      margin-top: 0.5rem;
+      gap: 12px;
+      margin-top: 12px;
+      margin-bottom: 12px;
       flex-wrap: wrap;
     }
-    #log {
-      font-family: Menlo, Monaco, Consolas, "Courier New", monospace;
-      font-size: 0.8rem;
+
+    .controls label {
+      font-size: 0.9rem;
+      color: #444;
+    }
+
+    .controls input[type="number"] {
+      width: 64px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid #d0d0d7;
+      font-size: 0.9rem;
+    }
+
+    button {
+      padding: 8px 16px;
+      border-radius: 20px;
+      border: none;
+      background: #0b5fff;
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    #status {
+      margin-top: 8px;
+      font-size: 0.85rem;
       white-space: pre-wrap;
       background: #fafafa;
-      border-radius: 6px;
-      padding: 0.75rem;
-      max-height: 320px;
-      overflow: auto;
-      border: 1px solid #eee;
+      border-radius: 8px;
+      border: 1px solid #e0e0e5;
+      padding: 8px 10px;
+      max-height: 260px;
+      overflow-y: auto;
     }
-    .hint {
-      font-size: 0.8rem;
+
+    .status-ok {
+      color: #1a7f37;
+    }
+
+    .status-error {
+      color: #b3261e;
+    }
+
+    .status-info {
       color: #555;
-      margin-top: 0.25rem;
     }
-    .badge {
-      display: inline-block;
-      padding: 0.1rem 0.4rem;
-      border-radius: 999px;
-      font-size: 0.7rem;
-      border: 1px solid #999;
-      margin-left: 0.25rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+
+    .footer-note {
+      margin-top: 12px;
+      font-size: 0.8rem;
+      color: #777;
+    }
+
+    .footer-note code {
+      background: #f0f0f2;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-size: 0.8rem;
     }
   </style>
 </head>
 <body>
-  <h1>AI PDF Downloader</h1>
-  <p>
-    Paste the document list from Perplexity or GPT in the exact
-    <code>MostImportant / MoreImportant / MediumImportant</code> format, choose how many to fetch, then click Download.
-  </p>
+  <div class="container">
+    <h1>AI Doc Downloader</h1>
+    <p>
+      Paste the LLM output (with <code>MostImportant</code> / <code>MoreImportant</code> headings,
+      filenames, and <code>URL:</code> lines). This tool parses it, fetches the first N docs,
+      and gives you a single ZIP file with all the PDFs.
+    </p>
 
-  <div class="card">
-    <label for="docsInput">Documents list (from Perplexity / GPT)</label>
-    <textarea id="docsInput" placeholder="Paste the full output here..."></textarea>
-    <div class="hint">
-      Must contain blocks like:<br />
-      <code>MostImportant_1-Annual-Report-2025.pdf</code><br />
-      <code>URL: https://...</code><br />
-      <code>Title: ...</code><br />
-      <code>Year: 2025</code><br />
-      <code>Description: ...</code>
+    <textarea id="inputText" placeholder="Paste your document list here..."></textarea>
+
+    <div class="controls">
+      <label>
+        Max docs to include:
+        <input type="number" id="maxDocs" value="10" min="1" max="100" />
+      </label>
+      <button id="downloadBtn" type="button">Download ZIP</button>
     </div>
 
-    <div class="row">
-      <div>
-        <label for="maxDocs">Max docs to download</label>
-        <input id="maxDocs" type="number" min="1" max="50" value="10" />
-      </div>
-      <div>
-        <label>&nbsp;</label>
-        <button id="downloadBtn">Download selected PDFs</button>
-      </div>
-      <div class="hint">
-        The first N docs (by order in the list) will be triggered for download.<br />
-        The browser will handle the actual downloads and may ask you to allow multiple files.
-      </div>
+    <div id="status" aria-live="polite"></div>
+
+    <div class="footer-note">
+      All parsing and zipping happens in your browser. Nothing is uploaded to any server.
     </div>
   </div>
 
-  <div class="card">
-    <strong>Log <span class="badge">read only</span></strong>
-    <div id="log"></div>
-  </div>
+  <!-- JSZip from CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
   <script>
-    function parseDocs(text) {
-      const lines = text.split(/\r?\n/).map(l => l.trim());
+    function appendStatus(message, cls) {
+      const statusEl = document.getElementById("status");
+      const line = document.createElement("div");
+      line.textContent = message;
+      if (cls) line.classList.add(cls);
+      statusEl.appendChild(line);
+      statusEl.scrollTop = statusEl.scrollHeight;
+    }
+
+    function clearStatus() {
+      const statusEl = document.getElementById("status");
+      statusEl.innerHTML = "";
+    }
+
+    function parseDocs(rawText) {
+      const docs = [];
+      const lines = rawText.split(/\r?\n/);
       const categories = new Set(["MostImportant", "MoreImportant", "MediumImportant", "LessImportant"]);
 
-      const docs = [];
       let currentCategory = null;
       let current = null;
 
-      function closeCurrent() {
-        if (!current) return;
-        if (Array.isArray(current.description)) {
-          current.description = current.description.join("\n");
-        } else if (!current.description) {
-          current.description = "";
-        }
-        docs.push(current);
-        current = null;
-      }
+      for (let i = 0; i < lines.length; i++) {
+        const rawLine = lines[i];
+        if (rawLine == null) continue;
 
-      for (const line of lines) {
+        const line = rawLine.trim();
         if (!line) continue;
 
-        // Category header
+        // Category headings
         if (categories.has(line)) {
           currentCategory = line;
           continue;
         }
 
         // Filename line
-        if (
+        const looksLikeFilename =
           line.endsWith(".pdf") &&
           line.includes("_") &&
           !line.includes(":") &&
           (line.startsWith("Most") ||
-            line.startsWith("More") ||
-            line.startsWith("Medium") ||
-            line.startsWith("Less"))
-        ) {
-          closeCurrent();
+           line.startsWith("More") ||
+           line.startsWith("Medium") ||
+           line.startsWith("Less"));
+
+        if (looksLikeFilename) {
+          if (current) {
+            current.description = current.description.length
+              ? current.description.join("\n")
+              : "";
+            docs.push(current);
+          }
+
           current = {
             category: currentCategory,
             filename: line,
             url: null,
             title: null,
             year: null,
-            description: []
+            description: [],
           };
           continue;
         }
 
         // URL / Title / Year / Description
         if (line.startsWith("URL:")) {
-          if (current) current.url = line.split("URL:", 1)[1].trim();
+          if (current) {
+            current.url = line.split("URL:", 2)[1].trim();
+          }
           continue;
         }
 
         if (line.startsWith("Title:")) {
-          if (current) current.title = line.split("Title:", 1)[1].trim();
+          if (current) {
+            current.title = line.split("Title:", 2)[1].trim();
+          }
           continue;
         }
 
         if (line.startsWith("Year:")) {
-          if (current) current.year = line.split("Year:", 1)[1].trim();
+          if (current) {
+            current.year = line.split("Year:", 2)[1].trim();
+          }
           continue;
         }
 
         if (line.startsWith("Description:")) {
-          if (current) current.description.push(line);
+          if (current) {
+            current.description.push(line);
+          }
           continue;
         }
 
         // Continuation of description
-        if (current && current.description && current.description.length > 0) {
+        if (current && current.description.length > 0) {
           current.description.push(line);
         }
       }
 
-      closeCurrent();
+      if (current) {
+        current.description = current.description.length
+          ? current.description.join("\n")
+          : "";
+        docs.push(current);
+      }
+
       return docs;
     }
 
     function normaliseCategoryInFilename(filename, category) {
-      if (!filename || !filename.includes("_")) return filename || "doc.pdf";
+      if (!filename || typeof filename !== "string") {
+        return "doc.pdf";
+      }
+
+      if (!filename.includes("_")) {
+        return filename;
+      }
 
       const firstUnderscore = filename.indexOf("_");
       const prefix = filename.slice(0, firstUnderscore);
@@ -230,7 +281,7 @@
         "MediumImportant": "MediumImportant",
         "Mediumlmportant": "MediumImportant",
         "LessImportant": "LessImportant",
-        "Lesslmportant": "LessImportant"
+        "Lesslmportant": "LessImportant",
       };
 
       let cleanCat = mapping[prefix] || prefix;
@@ -241,74 +292,118 @@
       return cleanCat + "_" + rest;
     }
 
-    function logLine(msg) {
-      const log = document.getElementById("log");
-      log.textContent += msg + "\n";
-      log.scrollTop = log.scrollHeight;
-    }
+    async function buildZipAndDownload(selected) {
+      const zip = new JSZip();
+      let added = 0;
 
-    function triggerDownload(url, filename) {
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename || "";
-      a.target = "_blank";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    }
+      for (let i = 0; i < selected.length; i++) {
+        const doc = selected[i];
+        const label = doc.filename || `doc_${i + 1}.pdf`;
 
-    document.getElementById("downloadBtn").addEventListener("click", () => {
-      const raw = document.getElementById("docsInput").value.trim();
-      const maxDocsInput = document.getElementById("maxDocs");
-      const maxDocs = parseInt(maxDocsInput.value, 10) || 10;
-      const log = document.getElementById("log");
-      log.textContent = "";
-
-      if (!raw) {
-        logLine("[FATAL] No text provided. Paste the Perplexity / GPT output first.");
-        return;
-      }
-
-      const docs = parseDocs(raw);
-
-      if (!docs || docs.length === 0) {
-        logLine("[FATAL] No documents parsed. Check the format.");
-        return;
-      }
-
-      const selected = docs.slice(0, maxDocs);
-      logLine(`[INFO] Parsed ${docs.length} documents. Attempting to trigger downloads for up to ${selected.length}.`);
-      logLine("");
-
-      logLine("[NOTE] Your browser may ask you to allow multiple downloads. If it blocks, allow them and click again.");
-      logLine("");
-
-      selected.forEach((doc, idx) => {
-        const cat = doc.category || "Uncategorised";
-        const filename = normaliseCategoryInFilename(doc.filename || `doc_${idx + 1}.pdf`, doc.category);
-        const url = doc.url;
-
-        logLine(`[${idx + 1}/${selected.length}] ${filename}`);
-        logLine(`    Category: ${cat}`);
-        logLine(`    URL:      ${url}`);
-
-        if (!url) {
-          logLine("    [ERROR] Skipping (no URL)");
-          logLine("");
-          return;
+        if (!doc.url) {
+          appendStatus(
+            `[${i + 1}/${selected.length}] ${label}: missing URL, skipped`,
+            "status-error"
+          );
+          continue;
         }
+
+        appendStatus(
+          `[${i + 1}/${selected.length}] Fetching: ${label}`,
+          "status-info"
+        );
 
         try {
-          triggerDownload(url, filename);
-          logLine("    [OK] Download triggered (browser will handle the file).");
-        } catch (e) {
-          logLine(`    [ERROR] Failed to trigger download: ${e}`);
+          const resp = await fetch(doc.url);
+          if (!resp.ok) {
+            appendStatus(
+              `[${i + 1}/${selected.length}] ${label}: HTTP ${resp.status}`,
+              "status-error"
+            );
+            continue;
+          }
+
+          const arrayBuffer = await resp.arrayBuffer();
+          const safeName = normaliseCategoryInFilename(
+            doc.filename || `doc_${i + 1}.pdf`,
+            doc.category
+          );
+
+          zip.file(safeName, arrayBuffer);
+          added++;
+          appendStatus(
+            `[${i + 1}/${selected.length}] ${label}: added to ZIP`,
+            "status-ok"
+          );
+        } catch (err) {
+          appendStatus(
+            `[${i + 1}/${selected.length}] ${label}: error - ${err.message}`,
+            "status-error"
+          );
         }
+      }
 
-        logLine("");
-      });
+      if (added === 0) {
+        appendStatus("No files were successfully fetched, ZIP will not be created.", "status-error");
+        return;
+      }
 
-      logLine("========== DONE ==========");
+      appendStatus("Creating ZIP archive...", "status-info");
+      const zipBlob = await zip.generateAsync({ type: "blob" });
+
+      const url = URL.createObjectURL(zipBlob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "docs.zip";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+
+      appendStatus("ZIP download started.", "status-ok");
+    }
+
+    document.getElementById("downloadBtn").addEventListener("click", async () => {
+      clearStatus();
+
+      const rawText = document.getElementById("inputText").value || "";
+      const maxDocsInput = document.getElementById("maxDocs");
+
+      let maxDocs = parseInt(maxDocsInput.value, 10);
+      if (isNaN(maxDocs) || maxDocs <= 0) {
+        maxDocs = 10;
+        maxDocsInput.value = "10";
+      }
+
+      const docs = parseDocs(rawText);
+
+      if (!docs || docs.length === 0) {
+        appendStatus("No documents parsed. Check the input format.", "status-error");
+        return;
+      }
+
+      const selected = docs
+        .filter(d => d.url && d.url.trim().length > 0)
+        .slice(0, maxDocs);
+
+      if (selected.length === 0) {
+        appendStatus("No documents with valid URLs found.", "status-error");
+        return;
+      }
+
+      appendStatus(
+        `Parsed ${docs.length} documents. Adding first ${selected.length} to ZIP.`,
+        "status-info"
+      );
+
+      const button = document.getElementById("downloadBtn");
+      button.disabled = true;
+
+      try {
+        await buildZipAndDownload(selected);
+      } finally {
+        button.disabled = false;
+      }
     });
   </script>
 </body>
